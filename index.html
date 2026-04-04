@@ -73,11 +73,11 @@
             <h1 class="text-2xl font-bold tracking-tight text-white">Fresh<span class="text-accentGreen">Cart</span></h1>
         </div>
 
-        <!-- CENTER: Search Bar (desktop) -->
-        <div class="flex-1 max-w-2xl hidden md:block relative">
-            <input type="text" id="desktopSearch" placeholder="Search for products..."
+        <!-- CENTER: Search Bar -->
+        <div class="flex-1 max-w-2xl relative mx-2 md:mx-4">
+            <input type="text" id="desktopSearch" placeholder="Search..."
                 oninput="app.searchProducts(this.value)"
-                class="w-full bg-cardDark text-white border border-white/10 rounded-full py-2.5 px-6 pr-12 focus:outline-none focus:border-accentGreen transition-colors placeholder-gray-400">
+                class="w-full bg-cardDark text-white border border-white/10 rounded-full py-2 px-4 md:py-2.5 md:px-6 pr-10 focus:outline-none focus:border-accentGreen transition-colors placeholder-gray-400 text-sm md:text-base">
             <button onclick="app.searchProducts(document.getElementById('desktopSearch').value)"
                 class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-accentGreen">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
@@ -85,34 +85,27 @@
         </div>
 
         <!-- RIGHT: Icon Actions -->
-        <div class="flex items-center gap-5 shrink-0">
-
-            <!-- Mobile search (xs) -->
-            <div class="flex-1 max-w-2xl md:hidden relative">
-                <input type="text" id="mobileSearch" placeholder="Search..."
-                    oninput="app.searchProducts(this.value)"
-                    class="w-full bg-cardDark text-white border border-white/10 rounded-full py-2 px-4 pr-10 focus:outline-none focus:border-accentGreen transition-colors placeholder-gray-400 text-sm">
-            </div>
+        <div class="flex items-center gap-3 md:gap-5 shrink-0">
 
             <!-- Wishlist -->
-            <button onclick="app.navigate('wishlist')" class="relative text-gray-300 hover:text-red-400 transition" title="Wishlist">
+            <button onclick="app.navigate('wishlist')" class="hidden md:block relative text-gray-300 hover:text-red-400 transition" title="Wishlist">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
                 <span id="wishlistBadge" class="absolute -top-1.5 -right-2 bg-accentGreen text-white text-[10px] font-bold w-[18px] h-[18px] flex items-center justify-center rounded-full">0</span>
             </button>
 
-            <!-- Account icon (top-bar shortcut, visible sm+) -->
-            <button onclick="app.navigate('cart')" class="hidden sm:block text-gray-300 hover:text-white transition" title="Account">
+            <!-- Account icon (top-bar shortcut, visible md+) -->
+            <button onclick="app.navigate('cart')" class="hidden md:block text-gray-300 hover:text-white transition" title="Account">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
             </button>
 
             <!-- Cart -->
             <button class="relative text-accentGreen hover:text-[#059669] transition" onclick="app.navigate('cart')">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
-                <span class="absolute -top-1.5 -right-2 bg-accentGreen text-white text-[11px] font-bold w-5 h-5 flex items-center justify-center rounded-full shadow-lg" id="cartBadge">0</span>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="w-6 h-6 md:w-6 md:h-6"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+                <span class="absolute -top-1.5 -right-2 bg-accentGreen text-white text-[10px] md:text-[11px] font-bold w-5 h-5 flex items-center justify-center rounded-full shadow-lg" id="cartBadge">0</span>
             </button>
 
             <!-- Mobile Hamburger -->
-            <button id="mobileMenuBtn" class="md:hidden text-gray-300 hover:text-white transition ml-1" onclick="toggleMobileMenu()">
+            <button id="mobileMenuBtn" class="md:hidden text-gray-300 hover:text-white transition" onclick="toggleMobileMenu()">
                 <svg id="hamburgerIcon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
                 <svg id="closeIcon" class="hidden" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             </button>
