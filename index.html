@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FreshCart - Premium Groceries</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bgDark: '#0f172a',
+                        cardDark: '#1e293b',
+                        accentGreen: '#10b981',
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Dropdown transition */
+        .dropdown-menu {
+            opacity: 0;
+            transform: translateY(-8px) scale(0.98);
+            pointer-events: none;
+            transition: opacity 0.18s ease, transform 0.18s ease;
+        }
+        .dropdown-trigger:hover .dropdown-menu,
+        .dropdown-trigger:focus-within .dropdown-menu,
+        .dropdown-menu:hover {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+        /* Mobile accordion */
+        .mobile-acc-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+        .mobile-acc-body.open {
+            max-height: 500px;
+        }
+        .mobile-acc-chevron {
+            transition: transform 0.25s ease;
+        }
+        .mobile-acc-chevron.open {
+            transform: rotate(180deg);
+        }
+    </style>
+</head>
+<body>
+
+<!-- ═══════════════════  NAVBAR  ═══════════════════ -->
+<nav class="fixed top-0 left-0 w-full z-50 bg-bgDark border-b border-white/10 shadow-lg">
+
+    <!-- ── TOP ROW ── -->
+    <div class="max-w-7xl mx-auto px-4 lg:px-6 h-[76px] flex items-center justify-between gap-6">
+
+        <!-- LEFT: Logo -->
+        <div class="flex items-center gap-2 cursor-pointer shrink-0" onclick="app.navigate('home')">
+            <svg class="text-accentGreen w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle>
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+            </svg>
+            <h1 class="text-2xl font-bold tracking-tight text-white">Fresh<span class="text-accentGreen">Cart</span></h1>
+        </div>
+
+        <!-- CENTER: Search Bar (desktop) -->
+        <div class="flex-1 max-w-2xl hidden md:block relative">
+            <input type="text" id="desktopSearch" placeholder="Search for products..."
+                oninput="app.searchProducts(this.value)"
+                class="w-full bg-cardDark text-white border border-white/10 rounded-full py-2.5 px-6 pr-12 focus:outline-none focus:border-accentGreen transition-colors placeholder-gray-400">
+            <button onclick="app.searchProducts(document.getElementById('desktopSearch').value)"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-accentGreen">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </button>
+        </div>
+
+        <!-- RIGHT: Icon Actions -->
+        <div class="flex items-center gap-5 shrink-0">
+
+            <!-- Mobile search (xs) -->
+            <div class="flex-1 max-w-2xl md:hidden relative">
+                <input type="text" id="mobileSearch" placeholder="Search..."
+                    oninput="app.searchProducts(this.value)"
+                    class="w-full bg-cardDark text-white border border-white/10 rounded-full py-2 px-4 pr-10 focus:outline-none focus:border-accentGreen transition-colors placeholder-gray-400 text-sm">
+            </div>
+
+            <!-- Wishlist -->
+            <button onclick="app.navigate('wishlist')" class="relative text-gray-300 hover:text-red-400 transition" title="Wishlist">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                <span id="wishlistBadge" class="absolute -top-1.5 -right-2 bg-accentGreen text-white text-[10px] font-bold w-[18px] h-[18px] flex items-center justify-center rounded-full">0</span>
+            </button>
+
+            <!-- Account icon (top-bar shortcut, visible sm+) -->
+            <button onclick="app.navigate('cart')" class="hidden sm:block text-gray-300 hover:text-white transition" title="Account">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            </button>
+
+            <!-- Cart -->
+            <button class="relative text-accentGreen hover:text-[#059669] transition" onclick="app.navigate('cart')">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+                <span class="absolute -top-1.5 -right-2 bg-accentGreen text-white text-[11px] font-bold w-5 h-5 flex items-center justify-center rounded-full shadow-lg" id="cartBadge">0</span>
+            </button>
+
+            <!-- Mobile Hamburger -->
+            <button id="mobileMenuBtn" class="md:hidden text-gray-300 hover:text-white transition ml-1" onclick="toggleMobileMenu()">
+                <svg id="hamburgerIcon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                <svg id="closeIcon" class="hidden" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- ── BOTTOM ROW (Desktop nav) ── -->
+    <div class="border-t border-white/5 bg-bgDark/95 backdrop-blur-md hidden md:block">
+        <div class="max-w-7xl mx-auto px-4 lg:px-6 h-12 flex items-center gap-8">
+
+            <!-- All Departments -->
+            <button class="bg-accentGreen hover:bg-[#059669] text-white font-semibold py-1.5 px-4 rounded-lg flex items-center gap-2 transition-colors shrink-0">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                All Departments
+            </button>
+
+            <!-- Nav Links -->
+            <div class="flex items-center gap-1 text-[15px] font-medium text-white/90">
+
+                <!-- Home -->
+                <a href="#" onclick="app.navigate('home'); return false;"
+                   class="px-3 py-1 text-accentGreen relative after:content-[''] after:absolute after:bottom-0 after:left-3 after:right-3 after:h-0.5 after:bg-accentGreen after:rounded-full">
+                    Home
+                </a>
+
+                <!-- Shop ▾ dropdown -->
+                <div class="relative dropdown-trigger">
+                    <button class="flex items-center gap-1 px-3 py-1 hover:text-accentGreen transition-colors rounded group">
+                        Shop
+                        <svg class="w-3.5 h-3.5 mt-0.5 text-gray-400 group-hover:text-accentGreen transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </button>
+
+                    <!-- Shop Dropdown (2-column) -->
+                    <div class="dropdown-menu absolute top-full left-0 mt-2 w-[420px] bg-cardDark border border-white/10 rounded-xl shadow-2xl shadow-black/40 z-50 p-5">
+                        <div class="grid grid-cols-2 gap-x-6">
+
+                            <!-- Col 1: Categories -->
+                            <div>
+                                <p class="text-[11px] font-bold text-gray-500 uppercase tracking-widest mb-3 pb-2 border-b border-white/5">Categories</p>
+                                <ul class="space-y-1">
+                                    <li><button onclick="app.setCategory('Fruits'); return false;" class="w-full text-left flex items-center gap-2.5 text-[14px] text-gray-300 hover:text-accentGreen transition-colors py-1.5 px-2 rounded-lg hover:bg-white/5">
+                                        <span class="text-lg leading-none">🍎</span> Fruits &amp; Vegetables
+                                    </button></li>
+                                    <li><button onclick="app.setCategory('Dairy'); return false;" class="w-full text-left flex items-center gap-2.5 text-[14px] text-gray-300 hover:text-accentGreen transition-colors py-1.5 px-2 rounded-lg hover:bg-white/5">
+                                        <span class="text-lg leading-none">🥛</span> Dairy &amp; Eggs
+                                    </button></li>
+                                    <li><button onclick="app.setCategory('Bakery'); return false;" class="w-full text-left flex items-center gap-2.5 text-[14px] text-gray-300 hover:text-accentGreen transition-colors py-1.5 px-2 rounded-lg hover:bg-white/5">
+                                        <span class="text-lg leading-none">🍞</span> Bakery
+                                    </button></li>
+                                    <li><button onclick="app.setCategory('Meat'); return false;" class="w-full text-left flex items-center gap-2.5 text-[14px] text-gray-300 hover:text-accentGreen transition-colors py-1.5 px-2 rounded-lg hover:bg-white/5">
+                                        <span class="text-lg leading-none">🥩</span> Meat &amp; Seafood
+                                    </button></li>
+                                    <li><button onclick="app.setCategory('Beverages'); return false;" class="w-full text-left flex items-center gap-2.5 text-[14px] text-gray-300 hover:text-accentGreen transition-colors py-1.5 px-2 rounded-lg hover:bg-white/5">
+                                        <span class="text-lg leading-none">🧃</span> Beverages
+                                    </button></li>
+                                </ul>
+                            </div>
+
+                            <!-- Col 2: Quick Links -->
+                            <div>
+                                <p class="text-[11px] font-bold text-gray-500 uppercase tracking-widest mb-3 pb-2 border-b border-white/5">Quick Links</p>
+                                <ul class="space-y-1">
+                                    <li><a href="#" class="flex items-center gap-2.5 text-[14px] text-gray-300 hover:text-accentGreen transition-colors py-1.5 px-2 rounded-lg hover:bg-white/5">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-yellow-400 shrink-0"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                                        Deal of the Day
+                                    </a></li>
+                                    <li><a href="#" class="flex items-center gap-2.5 text-[14px] text-gray-300 hover:text-accentGreen transition-colors py-1.5 px-2 rounded-lg hover:bg-white/5">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-accentGreen shrink-0"><path d="M18 8h1a4 4 0 0 1 0 8h-1"></path><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path><line x1="6" y1="1" x2="6" y2="4"></line><line x1="10" y1="1" x2="10" y2="4"></line><line x1="14" y1="1" x2="14" y2="4"></line></svg>
+                                        Weekly Specials
+                                    </a></li>
+                                    <li><a href="#" class="flex items-center gap-2.5 text-[14px] text-gray-300 hover:text-accentGreen transition-colors py-1.5 px-2 rounded-lg hover:bg-white/5">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-green-400 shrink-0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                                        Organic &amp; Gluten-Free
+                                    </a></li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Footer strip -->
+                        <div class="mt-4 pt-3 border-t border-white/5">
+                            <button onclick="app.navigate('home'); return false;" class="text-[13px] text-accentGreen font-semibold hover:underline flex items-center gap-1">
+                                Browse all products
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Offers -->
+                <a href="#" onclick="app.showToast('🔥 Great offers coming soon!'); return false;"
+                   class="px-3 py-1 hover:text-accentGreen transition-colors rounded">
+                   Offers
+                </a>
+
+                <!-- Buyers -->
+                <a href="#" onclick="app.navigate('buyers'); return false;"
+                   class="px-3 py-1 hover:text-accentGreen transition-colors rounded">
+                   Buyers
+                </a>
+
+                <!-- Account ▾ dropdown -->
+                <div class="relative dropdown-trigger">
+                    <button class="flex items-center gap-1 px-3 py-1 hover:text-accentGreen transition-colors rounded group">
+                        Account
+                        <svg class="w-3.5 h-3.5 mt-0.5 text-gray-400 group-hover:text-accentGreen transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </button>
+
+                    <!-- Account Dropdown (1-column) -->
+                    <div class="dropdown-menu absolute top-full right-0 mt-2 w-56 bg-cardDark border border-white/10 rounded-xl shadow-2xl shadow-black/40 z-50 py-2 overflow-hidden">
+                        <ul>
+                            <li>
+                                <button class="w-full text-left flex items-center gap-3 px-4 py-2.5 text-[14px] text-gray-300 hover:text-accentGreen hover:bg-white/5 transition-colors">
+                                    <!-- User icon -->
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-gray-400"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                                    My Profile
+                                </button>
+                            </li>
+                            <li>
+                                <button onclick="app.navigate('cart')" class="w-full text-left flex items-center gap-3 px-4 py-2.5 text-[14px] text-gray-300 hover:text-accentGreen hover:bg-white/5 transition-colors">
+                                    <!-- Box/Orders icon -->
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-gray-400"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+                                    Order History
+                                </button>
+                            </li>
+                            <li>
+                                <button onclick="app.navigate('wishlist')" class="w-full text-left flex items-center gap-3 px-4 py-2.5 text-[14px] text-gray-300 hover:text-accentGreen hover:bg-white/5 transition-colors">
+                                    <!-- Heart icon -->
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-gray-400"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                                    Wishlist
+                                </button>
+                            </li>
+                            <li>
+                                <button class="w-full text-left flex items-center gap-3 px-4 py-2.5 text-[14px] text-gray-300 hover:text-accentGreen hover:bg-white/5 transition-colors">
+                                    <!-- Map pin icon -->
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-gray-400"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                                    Saved Addresses
+                                </button>
+                            </li>
+                            <li>
+                                <button class="w-full text-left flex items-center gap-3 px-4 py-2.5 text-[14px] text-gray-300 hover:text-accentGreen hover:bg-white/5 transition-colors">
+                                    <!-- Settings icon -->
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-gray-400"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                                    Settings
+                                </button>
+                            </li>
+                            <!-- Divider -->
+                            <li class="border-t border-white/5 mt-1 pt-1">
+                                <button class="w-full text-left flex items-center gap-3 px-4 py-2.5 text-[14px] text-red-400/70 hover:text-red-400 hover:bg-red-500/5 transition-colors">
+                                    <!-- Log out icon -->
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                                    Sign Out
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+            </div><!-- /Nav Links -->
+        </div>
+    </div>
+
+    <!-- ── MOBILE MENU (accordion) ── -->
+    <div id="mobileMenu" class="md:hidden hidden border-t border-white/10 bg-bgDark">
+        <div class="max-w-7xl mx-auto px-4 py-3 space-y-1">
+
+            <!-- Home -->
+            <button onclick="app.navigate('home'); closeMobileMenu();" class="w-full text-left flex items-center gap-3 px-3 py-3 text-[15px] text-accentGreen font-semibold rounded-lg hover:bg-white/5 transition-colors">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                Home
+            </button>
+
+            <!-- Shop accordion -->
+            <div>
+                <button onclick="toggleAccordion('shopAcc', this)" class="w-full flex items-center justify-between px-3 py-3 text-[15px] text-white font-medium rounded-lg hover:bg-white/5 transition-colors">
+                    <span class="flex items-center gap-3">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+                        Shop
+                    </span>
+                    <svg class="mobile-acc-chevron w-4 h-4 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div id="shopAcc" class="mobile-acc-body pl-4">
+                    <div class="py-2 space-y-0.5">
+                        <button onclick="app.setCategory('Fruits'); closeMobileMenu();" class="w-full text-left flex items-center gap-3 px-3 py-2.5 text-[14px] text-gray-300 hover:text-accentGreen rounded-lg hover:bg-white/5 transition-colors"><span>🍎</span> Fruits &amp; Vegetables</button>
+                        <button onclick="app.setCategory('Dairy'); closeMobileMenu();" class="w-full text-left flex items-center gap-3 px-3 py-2.5 text-[14px] text-gray-300 hover:text-accentGreen rounded-lg hover:bg-white/5 transition-colors"><span>🥛</span> Dairy &amp; Eggs</button>
+                        <button onclick="app.setCategory('Bakery'); closeMobileMenu();" class="w-full text-left flex items-center gap-3 px-3 py-2.5 text-[14px] text-gray-300 hover:text-accentGreen rounded-lg hover:bg-white/5 transition-colors"><span>🍞</span> Bakery</button>
+                        <button onclick="app.setCategory('Meat'); closeMobileMenu();" class="w-full text-left flex items-center gap-3 px-3 py-2.5 text-[14px] text-gray-300 hover:text-accentGreen rounded-lg hover:bg-white/5 transition-colors"><span>🥩</span> Meat &amp; Seafood</button>
+                        <button onclick="app.setCategory('Beverages'); closeMobileMenu();" class="w-full text-left flex items-center gap-3 px-3 py-2.5 text-[14px] text-gray-300 hover:text-accentGreen rounded-lg hover:bg-white/5 transition-colors"><span>🧃</span> Beverages</button>
+                        <div class="border-t border-white/5 pt-2 mt-2 space-y-0.5">
+                            <a href="#" class="flex items-center gap-3 px-3 py-2.5 text-[14px] text-gray-300 hover:text-accentGreen rounded-lg hover:bg-white/5 transition-colors">⭐ Deal of the Day</a>
+                            <a href="#" class="flex items-center gap-3 px-3 py-2.5 text-[14px] text-gray-300 hover:text-accentGreen rounded-lg hover:bg-white/5 transition-colors">🎁 Weekly Specials</a>
+                            <a href="#" class="flex items-center gap-3 px-3 py-2.5 text-[14px] text-gray-300 hover:text-accentGreen rounded-lg hover:bg-white/5 transition-colors">🛡️ Organic &amp; Gluten-Free</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Offers -->
+            <button onclick="app.showToast('🔥 Great offers coming soon!'); closeMobileMenu();" class="w-full text-left flex items-center gap-3 px-3 py-3 text-[15px] text-white font-medium rounded-lg hover:bg-white/5 transition-colors">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                Offers
+            </button>
+
+            <!-- Buyers -->
+            <button onclick="app.navigate('buyers'); closeMobileMenu();" class="w-full text-left flex items-center gap-3 px-3 py-3 text-[15px] text-white font-medium rounded-lg hover:bg-white/5 transition-colors">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                Buyers
+            </button>
+
+            <!-- Account accordion -->
+            <div>
+                <button onclick="toggleAccordion('accountAcc', this)" class="w-full flex items-center justify-between px-3 py-3 text-[15px] text-white font-medium rounded-lg hover:bg-white/5 transition-colors">
+                    <span class="flex items-center gap-3">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                        Account
+                    </span>
+                    <svg class="mobile-acc-chevron w-4 h-4 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div id="accountAcc" class="mobile-acc-body pl-4">
+                    <div class="py-2 space-y-0.5">
+                        <button class="w-full text-left flex items-center gap-3 px-3 py-2.5 text-[14px] text-gray-300 hover:text-accentGreen rounded-lg hover:bg-white/5 transition-colors">👤 My Profile</button>
+                        <button onclick="app.navigate('cart'); closeMobileMenu();" class="w-full text-left flex items-center gap-3 px-3 py-2.5 text-[14px] text-gray-300 hover:text-accentGreen rounded-lg hover:bg-white/5 transition-colors">📦 Order History</button>
+                        <button onclick="app.navigate('wishlist'); closeMobileMenu();" class="w-full text-left flex items-center gap-3 px-3 py-2.5 text-[14px] text-gray-300 hover:text-accentGreen rounded-lg hover:bg-white/5 transition-colors">❤️ Wishlist</button>
+                        <button class="w-full text-left flex items-center gap-3 px-3 py-2.5 text-[14px] text-gray-300 hover:text-accentGreen rounded-lg hover:bg-white/5 transition-colors">📍 Saved Addresses</button>
+                        <button class="w-full text-left flex items-center gap-3 px-3 py-2.5 text-[14px] text-gray-300 hover:text-accentGreen rounded-lg hover:bg-white/5 transition-colors">⚙️ Settings</button>
+                        <button class="w-full text-left flex items-center gap-3 px-3 py-2.5 text-[14px] text-red-400/70 hover:text-red-400 rounded-lg hover:bg-red-500/5 transition-colors border-t border-white/5 mt-1 pt-3">🚪 Sign Out</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</nav>
+<!-- ═══════════════════  /NAVBAR  ═══════════════════ -->
+
+<!-- Main Content Area -->
+<main id="appContent">
+    <!-- Views will be injected here by app.js -->
+</main>
+
+<!-- Notification Toast -->
+<div id="toast" class="toast"></div>
+
+<!-- Scripts -->
+<script src="js/data.js?v=4"></script>
+<script src="js/api.js?v=4"></script>
+<script src="js/app.js?v=4"></script>
+
+<script>
+    /* ─── Mobile menu toggle ─── */
+    function toggleMobileMenu() {
+        const menu = document.getElementById('mobileMenu');
+        const ham  = document.getElementById('hamburgerIcon');
+        const cls  = document.getElementById('closeIcon');
+        const isOpen = !menu.classList.contains('hidden');
+        menu.classList.toggle('hidden', isOpen);
+        ham.classList.toggle('hidden', !isOpen);
+        cls.classList.toggle('hidden', isOpen);
+    }
+    function closeMobileMenu() {
+        document.getElementById('mobileMenu').classList.add('hidden');
+        document.getElementById('hamburgerIcon').classList.remove('hidden');
+        document.getElementById('closeIcon').classList.add('hidden');
+    }
+
+    /* ─── Accordion toggle ─── */
+    function toggleAccordion(id, btn) {
+        const body    = document.getElementById(id);
+        const chevron = btn.querySelector('.mobile-acc-chevron');
+        const isOpen  = body.classList.contains('open');
+        // close all
+        document.querySelectorAll('.mobile-acc-body').forEach(b => b.classList.remove('open'));
+        document.querySelectorAll('.mobile-acc-chevron').forEach(c => c.classList.remove('open'));
+        // open clicked if it was closed
+        if (!isOpen) {
+            body.classList.add('open');
+            chevron.classList.add('open');
+        }
+    }
+
+    /* ─── Close dropdowns on outside click ─── */
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.dropdown-trigger') && !e.target.closest('#mobileMenu') && !e.target.closest('#mobileMenuBtn')) {
+            // dropdowns are CSS-hover controlled, nothing extra needed
+        }
+    });
+</script>
+</body>
+</html>

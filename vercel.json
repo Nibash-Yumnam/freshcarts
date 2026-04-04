@@ -1,0 +1,8 @@
+{
+  "version": 2,
+  "name": "freshcart-demo",
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/$1" }
+  ]
+}
