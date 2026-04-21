@@ -1,174 +1,180 @@
-// Agent 2: Backend Logic encapsulated in Promises
+/**
+ * FreshCart Backend API Client
+ * 
+ * Replaces the mock localStorage implementation with real fetch calls.
+ * Handles JWT token persistence and Bearer authentication.
+ */
+
+const API_BASE = 'http://localhost:3001';
 
 class BackendAPI {
-    // 1. Fetch All Products
-    static async getProducts(categoryId = null) {
-        await this._delay(300); // Simulate network latency
-        const products = JSON.parse(localStorage.getItem('products')) || [];
-        if (categoryId && categoryId !== 'All') {
-            return products.filter(p => p.category === categoryId);
+    static _token = localStorage.getItem('freshcart_token');
+    static _user = null;
+
+    /**
+     * Helper to prepare headers with Auth token
+     */
+    static headers(auth = false) {
+        const h = { 'Content-Type': 'application/json' };
+        if (auth && this._token) {
+            h['Authorization'] = `Bearer ${this._token}`;
         }
-        return products;
+        return h;
     }
 
-    // 2. Add to Cart (Simulating a Cart Session backend)
-    // priceOverride: the already-multiplied price for the chosen weight variant
-    // selectedWeight: the weight string (e.g. '500g') – used as part of the composite key
-    static async addToCart(productId, quantity = 1, selectedWeight = null, priceOverride = null) {
-        await this._delay(200);
-        const cart = JSON.parse(localStorage.getItem('cart')) || [];
-        // Composite key so different weight variants are independent cart lines
-        const cartKey = selectedWeight ? `${productId}-${selectedWeight}` : productId;
-        const existing = cart.find(item => item.cartKey === cartKey);
-        if (existing) {
-            existing.quantity += quantity;
-        } else {
-            const entry = { productId, cartKey, quantity };
-            if (selectedWeight)   entry.selectedWeight = selectedWeight;
-            if (priceOverride !== null) entry.priceOverride = priceOverride;
-            cart.push(entry);
-        }
-        localStorage.setItem('cart', JSON.stringify(cart));
-        return { success: true, cart };
-    }
-
-    // 3. Get Cart
-    static async getCart() {
-        await this._delay(200);
-        const cart = JSON.parse(localStorage.getItem('cart')) || [];
-        const products = JSON.parse(localStorage.getItem('products')) || [];
+    /**
+     * Handle Fetch responses and errors
+     */
+    static async _request(path, options = {}) {
+        const res = await fetch(`${API_BASE}${path}`, options);
+        const data = await res.json();
         
-        // Populate cart – honour per-variant price and weight label
-        const populatedCart = cart.map(item => {
-            const product = products.find(p => p.id === item.productId);
-            if (!product) return null;
-            return {
-                ...product,
-                // Use the stored variant price if one was saved, else base price
-                price:          item.priceOverride !== undefined ? item.priceOverride : product.price,
-                selectedWeight: item.selectedWeight || null,
-                cartKey:        item.cartKey || item.productId,
-                quantity:       item.quantity
-            };
-        }).filter(item => item !== null); 
-        return populatedCart;
-    }
-
-    // 4. Update Cart Item
-    // cartKey is the composite key (productId-weight or just productId)
-    static async updateCartItem(cartKey, delta) {
-        await this._delay(100);
-        let cart = JSON.parse(localStorage.getItem('cart')) || [];
-        // Support both the new composite key AND legacy productId-only entries
-        const existing = cart.find(item => (item.cartKey || item.productId) === cartKey);
-        if (existing) {
-            existing.quantity += delta;
-            if (existing.quantity <= 0) {
-                cart = cart.filter(item => (item.cartKey || item.productId) !== cartKey);
+        if (!res.ok) {
+            // Auto-logout on 401 Unauthorized
+            if (res.status === 401 && this._token) {
+                this.logout();
+                window.location.reload(); 
             }
+            throw new Error(data.error || 'Something went wrong');
         }
-        localStorage.setItem('cart', JSON.stringify(cart));
-        return { success: true, cart };
+        return data;
     }
 
-    // 5. Place Order
-    static async placeOrder() {
-        await this._delay(800);
-        const cart = JSON.parse(localStorage.getItem('cart')) || [];
-        if (cart.length === 0) throw new Error("Cart is empty");
+    // ─── Authentication ───────────────────────────────────────────────────────
 
-        const products = JSON.parse(localStorage.getItem('products')) || [];
-        let totalAmount = 0;
-        
-        const orderItems = cart.map(item => {
-            const product = products.find(p => p.id === item.productId);
-            totalAmount += product.price * item.quantity;
-            return {
-                productId: item.productId,
-                quantity: item.quantity,
-                priceAtPurchase: product.price
-            };
+    static async login(email, password) {
+        const data = await this._request('/api/auth/login', {
+            method: 'POST',
+            headers: this.headers(),
+            body: JSON.stringify({ email, password })
         });
-
-        const newOrder = {
-            id: 'ORD-' + Math.random().toString(36).substr(2, 9).toUpperCase(),
-            items: orderItems,
-            totalAmount: parseFloat(totalAmount.toFixed(2)),
-            status: 'COMPLETED',
-            createdAt: new Date().toISOString()
-        };
-
-        const orders = JSON.parse(localStorage.getItem('orders')) || [];
-        orders.push(newOrder);
-        localStorage.setItem('cart', JSON.stringify([])); // Clear cart
-
-        return { success: true, orderId: newOrder.id, newOrder };
+        this._token = data.token;
+        this._user = data.user;
+        localStorage.setItem('freshcart_token', data.token);
+        return data;
     }
 
-    // 6. Get Single Product
+    static async register(userData) {
+        const data = await this._request('/api/auth/register', {
+            method: 'POST',
+            headers: this.headers(),
+            body: JSON.stringify(userData)
+        });
+        this._token = data.token;
+        this._user = data.user;
+        localStorage.setItem('freshcart_token', data.token);
+        return data;
+    }
+
+    static async getUser() {
+        if (!this._token) return null;
+        try {
+            const data = await this._request('/api/auth/user', {
+                headers: this.headers(true)
+            });
+            this._user = data.user;
+            return data.user;
+        } catch (err) {
+            this.logout();
+            return null;
+        }
+    }
+
+    static logout() {
+        this._token = null;
+        this._user = null;
+        localStorage.removeItem('freshcart_token');
+    }
+
+    // ─── Products ─────────────────────────────────────────────────────────────
+
+    static async getProducts(categoryId = null, search = '') {
+        let url = `/api/products?limit=50`;
+        if (categoryId && categoryId !== 'All') url += `&category=${encodeURIComponent(categoryId)}`;
+        if (search) url += `&search=${encodeURIComponent(search)}`;
+        
+        const data = await this._request(url);
+        return data.products;
+    }
+
     static async getProduct(id) {
-        await this._delay(200);
-        const products = JSON.parse(localStorage.getItem('products')) || [];
-        return products.find(p => p.id === id) || null;
+        const data = await this._request(`/api/products/${id}`);
+        return data.product;
     }
 
-    // 8. Place Mock Order → saves to 'freshcart_orders' for the Admin Dashboard
-    static async placeMockOrder(cartItems, customerDetails) {
-        await this._delay(600); // Simulate processing
-        if (!cartItems || cartItems.length === 0) throw new Error('Cart is empty');
+    // ─── Cart ─────────────────────────────────────────────────────────────────
 
-        const total = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-
-        const order = {
-            id: 'FC-' + Math.random().toString(36).substr(2, 7).toUpperCase(),
-            date: new Date().toISOString(),
-            customer: {
-                name:    customerDetails.name    || 'Unknown',
-                email:   customerDetails.email   || '',
-                phone:   customerDetails.phone   || '',
-                address: customerDetails.address || ''
-            },
-            items: cartItems.map(item => ({
-                id:       item.id,
-                name:     item.name,
-                category: item.category,
-                price:    item.price,
-                quantity: item.quantity,
-                image:    item.image
-            })),
-            total: parseFloat(total.toFixed(2))
-        };
-
-        const orders = JSON.parse(localStorage.getItem('freshcart_orders') || '[]');
-        orders.unshift(order); // newest first
-        localStorage.setItem('freshcart_orders', JSON.stringify(orders));
-
-        // Also clear the standard cart key
-        localStorage.setItem('cart', JSON.stringify([]));
-
-        return { success: true, orderId: order.id, order };
+    static async getCart() {
+        if (!this._token) return [];
+        const data = await this._request('/api/cart', {
+            headers: this.headers(true)
+        });
+        // Frontend expects an array of products, backend returns structured object
+        return data.items.map(item => ({
+            ...item,
+            id: item.product_id,          // Map product_id → id for frontend compatibility
+            cartKey: item.cart_id,        // Map cart_id → cartKey for updates/deletes
+            price: item.effective_price,  // Use weight-adjusted price, not base price
+            selectedWeight: item.selected_weight || null  // Expose weight for display
+        }));
     }
 
-    // 7. Toggle Wishlist (background sync)
-    static async toggleWishlist(productId, isWishlisted) {
-        await this._delay(300); // Simulate network latency
-        // Simulate a rare server-side failure (5% chance) for realistic error handling
-        if (Math.random() < 0.05) {
-            throw new Error('Server error: could not update wishlist');
-        }
-        const wishlist = JSON.parse(localStorage.getItem('wishlist') || '[]');
-        const idx = wishlist.indexOf(productId);
-        if (isWishlisted && idx === -1) {
-            wishlist.push(productId);
-        } else if (!isWishlisted && idx > -1) {
-            wishlist.splice(idx, 1);
-        }
-        localStorage.setItem('wishlist', JSON.stringify(wishlist));
-        return { success: true, wishlist };
+    static async addToCart(productId, quantity = 1, selectedWeight = null, priceOverride = null) {
+        return this._request('/api/cart', {
+            method: 'POST',
+            headers: this.headers(true),
+            body: JSON.stringify({ productId, quantity, selectedWeight, priceOverride })
+        });
     }
 
-    static async _delay(ms) {
-        return new Promise(resolve => setTimeout(resolve, ms));
+    static async updateCartItem(cartId, delta) {
+        // Find the current quantity first
+        const cart = await this.getCart();
+        const item = cart.find(i => i.cartKey === cartId);
+        if (!item) throw new Error('Item not in cart');
+
+        const newQty = item.quantity + delta;
+        return this._request(`/api/cart/${cartId}`, {
+            method: 'PATCH',
+            headers: this.headers(true),
+            body: JSON.stringify({ quantity: newQty })
+        });
+    }
+
+    // ─── Wishlist ─────────────────────────────────────────────────────────────
+
+    static async getWishlist() {
+        if (!this._token) return [];
+        const data = await this._request('/api/wishlist', {
+            headers: this.headers(true)
+        });
+        return data.items;
+    }
+
+    static async toggleWishlist(productId) {
+        return this._request('/api/wishlist/toggle', {
+            method: 'POST',
+            headers: this.headers(true),
+            body: JSON.stringify({ productId })
+        });
+    }
+
+    // ─── Orders ───────────────────────────────────────────────────────────────
+
+    static async placeOrder(address) {
+        return this._request('/api/orders', {
+            method: 'POST',
+            headers: this.headers(true),
+            body: JSON.stringify({ address })
+        });
+    }
+
+    static async getOrders() {
+        const data = await this._request('/api/orders', {
+            headers: this.headers(true)
+        });
+        return data.orders;
     }
 }
-window.BackendAPI = BackendAPI; // Export for Agent 3 
+
+window.BackendAPI = BackendAPI;

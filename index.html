@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="referrer" content="no-referrer">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FreshCart - Premium Groceries</title>
     <link rel="stylesheet" href="styles.css">
@@ -207,54 +208,42 @@
                 </a>
 
                 <!-- Account ▾ dropdown -->
-                <div class="relative dropdown-trigger">
+                <div class="relative dropdown-trigger" id="userNavbarSection">
                     <button class="flex items-center gap-1 px-3 py-1 hover:text-accentGreen transition-colors rounded group">
-                        Account
+                        <span id="navUserName">Account</span>
                         <svg class="w-3.5 h-3.5 mt-0.5 text-gray-400 group-hover:text-accentGreen transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
 
                     <!-- Account Dropdown (1-column) -->
                     <div class="dropdown-menu absolute top-full right-0 mt-2 w-56 bg-cardDark border border-white/10 rounded-xl shadow-2xl shadow-black/40 z-50 py-2 overflow-hidden">
-                        <ul>
-                            <li>
+                        <ul id="userDropdownList">
+                            <li class="guest-only">
+                                <button onclick="app.navigate('login')" class="w-full text-left flex items-center gap-3 px-4 py-2.5 text-[14px] text-gray-300 hover:text-accentGreen hover:bg-white/5 transition-colors">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-gray-400"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+                                    Login / Sign Up
+                                </button>
+                            </li>
+                            <li class="user-only hidden">
                                 <button class="w-full text-left flex items-center gap-3 px-4 py-2.5 text-[14px] text-gray-300 hover:text-accentGreen hover:bg-white/5 transition-colors">
-                                    <!-- User icon -->
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-gray-400"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                                     My Profile
                                 </button>
                             </li>
-                            <li>
+                            <li class="user-only hidden">
                                 <button onclick="app.navigate('cart')" class="w-full text-left flex items-center gap-3 px-4 py-2.5 text-[14px] text-gray-300 hover:text-accentGreen hover:bg-white/5 transition-colors">
-                                    <!-- Box/Orders icon -->
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-gray-400"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
                                     Order History
                                 </button>
                             </li>
-                            <li>
+                            <li class="user-only hidden">
                                 <button onclick="app.navigate('wishlist')" class="w-full text-left flex items-center gap-3 px-4 py-2.5 text-[14px] text-gray-300 hover:text-accentGreen hover:bg-white/5 transition-colors">
-                                    <!-- Heart icon -->
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-gray-400"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
                                     Wishlist
                                 </button>
                             </li>
-                            <li>
-                                <button class="w-full text-left flex items-center gap-3 px-4 py-2.5 text-[14px] text-gray-300 hover:text-accentGreen hover:bg-white/5 transition-colors">
-                                    <!-- Map pin icon -->
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-gray-400"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-                                    Saved Addresses
-                                </button>
-                            </li>
-                            <li>
-                                <button class="w-full text-left flex items-center gap-3 px-4 py-2.5 text-[14px] text-gray-300 hover:text-accentGreen hover:bg-white/5 transition-colors">
-                                    <!-- Settings icon -->
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-gray-400"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-                                    Settings
-                                </button>
-                            </li>
                             <!-- Divider -->
-                            <li class="border-t border-white/5 mt-1 pt-1">
-                                <button class="w-full text-left flex items-center gap-3 px-4 py-2.5 text-[14px] text-red-400/70 hover:text-red-400 hover:bg-red-500/5 transition-colors">
-                                    <!-- Log out icon -->
+                            <li class="user-only hidden border-t border-white/5 mt-1 pt-1">
+                                <button onclick="app.logout()" class="w-full text-left flex items-center gap-3 px-4 py-2.5 text-[14px] text-red-400/70 hover:text-red-400 hover:bg-red-500/5 transition-colors">
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
                                     Sign Out
                                 </button>

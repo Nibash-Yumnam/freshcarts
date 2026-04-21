@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: freshcart-backend
+    runtime: node
+    region: singapore          # Closest to India — lowest latency
+    plan: free                 # Free tier on Render
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3001
+      - key: JWT_SECRET
+        generateValue: true    # Render auto-generates a secure random secret
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      # Update ALLOWED_ORIGINS after deploying your frontend
+      - key: ALLOWED_ORIGINS
+        value: https://your-freshcart-frontend.vercel.app
+    disk:
+      name: freshcart-data
+      mountPath: /opt/render/project/src/data
+      sizeGB: 1                # 1 GB persistent disk for SQLite

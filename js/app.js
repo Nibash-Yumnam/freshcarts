@@ -5,29 +5,56 @@ const toast = document.getElementById('toast');
 
 const App = {
     state: {
+        user: null, // Current logged-in user
         products: [],
         cart: [],
         currentView: 'home',
         activeCategory: 'All',
         isLoading: false,
         selectedWeights: {}, // Track selected weight per product id
-        wishlist: JSON.parse(localStorage.getItem('wishlist') || '[]'),
+        wishlist: [], // Now fetched from backend
         _wishlistDebounceTimers: {} // Debounce map: productId -> timeoutId
     },
 
     async init() {
-        this.updateCartBadge();
-        this.updateWishlistBadge();
-        await this.navigate('home');
+        this.renderLoader();
+        // Check for existing session
+        const user = await BackendAPI.getUser();
+        if (user) {
+            this.state.user = user;
+            this.updateNavbarUser();
+            this.updateCartBadge();
+            // Fetch wishlist from backend
+            const wl = await BackendAPI.getWishlist();
+            this.state.wishlist = wl.map(item => item.product_id);
+            this.updateWishlistBadge();
+            await this.navigate('home');
+        } else {
+            // Not logged in -> Show login page first as requested
+            await this.navigate('login');
+        }
     },
 
     // Navigation and Routing
     async navigate(view, params) {
+        // Protected routes check
+        const protectedRoutes = ['cart', 'checkout', 'wishlist'];
+        if (protectedRoutes.includes(view) && !this.state.user) {
+            this.showToast('Please login to continue');
+            return this.navigate('login');
+        }
+
         this.state.currentView = view;
         window.scrollTo({ top: 0, behavior: 'smooth' });
         this.renderLoader();
 
         switch (view) {
+            case 'login':
+                this.loadLogin();
+                break;
+            case 'register':
+                this.loadRegister();
+                break;
             case 'home':
                 await this.loadHome();
                 break;
@@ -102,12 +129,10 @@ const App = {
                             <!-- Background glow -->
                             <div class="absolute right-0 top-1/2 -translate-y-1/2 w-3/4 h-3/4 bg-[#10b981]/10 blur-[80px] rounded-full"></div>
                             
-                            <img src="images/hero_bakery.png" 
+                            <img src="https://i.pinimg.com/1200x/0a/e9/e4/0ae9e47b2ab621acccdf323242152d42.jpg" 
                                 class="absolute top-[18%] right-[10%] w-[200px] rounded-full shadow-2xl rotate-[15deg] drop-shadow-[0_20px_30px_rgba(0,0,0,0.6)] object-cover aspect-square border-4 border-[#1e293b] mix-blend-normal z-20 group-hover:rotate-[18deg] group-hover:scale-105 transition-all duration-700 ease-out">
-                            <img src="images/hero_fruits.png" 
+                            <img src="https://i.pinimg.com/736x/47/9c/3e/479c3ede1edf5e866a4dda215b90a7ba.jpg" 
                                 class="absolute bottom-[10%] right-[32%] w-[160px] rounded-full shadow-2xl -rotate-[12deg] drop-shadow-[0_20px_30px_rgba(0,0,0,0.6)] object-cover aspect-square border-4 border-[#1e293b] mix-blend-normal z-10 group-hover:-rotate-[15deg] transition-all duration-700 ease-out delay-75">
-                            <img src="https://images.unsplash.com/photo-1518843875459-f738682238a6?auto=format&fit=crop&q=80&w=200" 
-                                class="absolute top-[12%] right-[42%] w-[120px] rounded-full shadow-xl rotate-[40deg] drop-shadow-[0_15px_20px_rgba(0,0,0,0.4)] object-cover aspect-square border-4 border-[#1e293b] mix-blend-normal blur-[1px] group-hover:rotate-[45deg] transition-all duration-700 ease-out delay-150">
                         </div>
                     </div>
                 </div>
@@ -128,8 +153,21 @@ const App = {
                 <!-- PRODUCT GRID -->
                 <div id="product-grid-section" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3 md:gap-6 mb-20">
                     ${this.state.products.map(p => {
-                        const cartItem = this.state.cart.find(c => c.id === p.id);
+                        // Default weight = first option for the grid card
+                        const defaultWeight = (p.weights && p.weights.length) ? p.weights[0] : null;
+                        const selectedWeight = this.state.selectedWeights[p.id] || defaultWeight;
+
+                        // Composite key match: same product AND same weight
+                        const cartItem = this.state.cart.find(c =>
+                            c.id === p.id &&
+                            (c.selectedWeight || null) === (selectedWeight || null)
+                        );
                         const quantity = cartItem ? cartItem.quantity : 0;
+
+                        // Price for the selected weight
+                        const multiplier = this.getWeightMultiplier(p, selectedWeight);
+                        const displayPrice = Math.round(p.price * multiplier);
+                        const displayMrp   = Math.round(p.mrp   * multiplier);
                         const discount = Math.round(((p.mrp - p.price) / p.mrp) * 100);
                         const isWishlisted = app.state.wishlist.includes(p.id);
 
@@ -163,17 +201,30 @@ const App = {
                                     <span class="text-gray-400 text-[11px] ml-1.5 font-medium">(${p.reviews||'(234)'})</span>
                                 </div>
 
+                                <!-- Weight Selector (compact, grid card) -->
+                                ${p.weights && p.weights.length > 1 ? `
+                                <div class="flex flex-wrap gap-1 mb-2" onclick="event.stopPropagation()">
+                                    ${p.weights.map(w => `
+                                        <button onclick="app.selectGridWeight('${p.id}', '${w}')" 
+                                            class="text-[10px] md:text-[11px] px-2 py-0.5 rounded-md border transition-all ${
+                                                w === selectedWeight
+                                                    ? 'bg-[#10b981] border-[#10b981] text-white font-semibold'
+                                                    : 'bg-transparent border-white/15 text-gray-400 hover:border-[#10b981]/60'
+                                            }">${w}</button>
+                                    `).join('')}
+                                </div>` : ''}
+
                                 <div class="mt-auto">
                                     <div class="flex items-center gap-2 mb-1.5">
-                                        <span class="text-white font-bold text-base md:text-lg">₹${p.price.toFixed(0)}</span>
-                                        <span class="text-gray-500 text-xs md:text-sm line-through font-medium">₹${p.mrp.toFixed(0)}</span>
+                                        <span class="text-white font-bold text-base md:text-lg">₹${displayPrice}</span>
+                                        <span class="text-gray-500 text-xs md:text-sm line-through font-medium">₹${displayMrp}</span>
                                     </div>
                                     <p class="text-gray-400 text-[12px] mb-4 flex items-center gap-1.5 font-medium">
                                         <svg class="text-[#10b981]" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
                                         Free delivery
                                     </p>
 
-                                    <!-- Add to Cart / Stepper -->
+                                    <!-- Add to Cart / Stepper (keyed by product + weight) -->
                                     <div onclick="event.stopPropagation()">
                                         ${quantity > 0 ? `
                                             <div class="w-full h-auto py-1.5 md:py-2 md:h-11 bg-[#10b981]/10 border border-[#10b981] rounded-xl flex items-center justify-between px-1.5 md:px-2">
@@ -182,7 +233,7 @@ const App = {
                                                 <button class="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-[#10b981] text-white font-bold text-sm md:text-lg flex items-center justify-center hover:bg-[#059669] transition-colors" onclick="app.updateQuantity('${cartItem.cartKey}', 1)">+</button>
                                             </div>
                                         ` : `
-                                            <button class="w-full h-auto py-1.5 md:py-2 md:h-11 border border-white/10 hover:border-[#10b981] hover:bg-[#10b981] hover:text-white text-[#10b981] font-semibold rounded-xl transition-all flex items-center justify-center gap-1.5 md:gap-2 text-xs md:text-sm" onclick="app.addToCart('${p.id}')">
+                                            <button class="w-full h-auto py-1.5 md:py-2 md:h-11 border border-white/10 hover:border-[#10b981] hover:bg-[#10b981] hover:text-white text-[#10b981] font-semibold rounded-xl transition-all flex items-center justify-center gap-1.5 md:gap-2 text-xs md:text-sm" onclick="app.addToCartFromGrid('${p.id}', '${selectedWeight || ''}', ${displayPrice})">
                                                 <svg class="w-3.5 h-3.5 md:w-[18px] md:h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
                                                 Add to Cart
                                             </button>
@@ -812,15 +863,38 @@ const App = {
         await this.loadProductDetail(productId);
     },
 
-    // -------------------------------- Cart Handling --------------------------------
-    async addToCart(productId) {
-        const res = await BackendAPI.addToCart(productId, 1, null, null);
-        if (res.success) {
+    // Called from the product grid card — includes weight + price
+    async addToCartFromGrid(productId, selectedWeight, priceOverride) {
+        const weight = selectedWeight || null;
+        const price  = priceOverride  || null;
+        const res = await BackendAPI.addToCart(productId, 1, weight, price);
+        if (res.success || res.message) {
             this.showToast('Item added to cart!');
             this.updateCartBadge();
             if (this.state.currentView === 'home') {
                 await this.loadHome();
             }
+        }
+    },
+
+    // Legacy — called from places that don't know the weight (kept for safety)
+    async addToCart(productId) {
+        const res = await BackendAPI.addToCart(productId, 1, null, null);
+        if (res.success || res.message) {
+            this.showToast('Item added to cart!');
+            this.updateCartBadge();
+            if (this.state.currentView === 'home') {
+                await this.loadHome();
+            }
+        }
+    },
+
+    // Select weight on the grid card without navigating to PDP
+    async selectGridWeight(productId, weight) {
+        this.state.selectedWeights[productId] = weight;
+        // Re-render just the home view to update the weight pills and price
+        if (this.state.currentView === 'home') {
+            await this.loadHome();
         }
     },
 
@@ -996,19 +1070,15 @@ const App = {
         btn.disabled = true;
 
         try {
-            // Collect customer details from the upgraded form
-            const customerDetails = {
-                name:    document.getElementById('co-name')?.value.trim()    || '',
-                email:   document.getElementById('co-email')?.value.trim()   || '',
-                phone:   document.getElementById('co-phone')?.value.trim()   || '',
-                address: document.getElementById('co-address')?.value.trim() || ''
-            };
+            // Collect customer details from the form
+            // Address is essentially the most important factor sent to the new backend API for this.
+            const address = document.getElementById('co-address')?.value.trim() || '';
 
-            // Fetch current cart items for the order record
-            const cartItems = await BackendAPI.getCart();
+            // Call the real backend endpoint to place order
+            await BackendAPI.placeOrder(address);
 
-            // Save full order to 'freshcart_orders' (admin dashboard) + clear cart
-            await BackendAPI.placeMockOrder(cartItems, customerDetails);
+            // Fetch current cart items to refresh local state (should be empty now)
+            this.state.cart = await BackendAPI.getCart();
 
             this.updateCartBadge();
             this.navigate('success');
@@ -1044,6 +1114,102 @@ const App = {
         toast.innerText = msg;
         toast.classList.add('show');
         setTimeout(() => toast.classList.remove('show'), 3000);
+    },
+
+    loadLogin() {
+        appContent.innerHTML = `
+            <div class="max-w-md mx-auto px-4 py-16">
+                <div class="bg-[#1e293b] border border-white/5 rounded-[24px] p-8 shadow-2xl">
+                    <div class="text-center mb-10">
+                        <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[#10b981]/10 text-[#10b981] mb-4">
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                        </div>
+                        <h2 class="text-3xl font-bold text-white mb-2">Welcome Back</h2>
+                        <p class="text-gray-400">Log in to your FreshCart account</p>
+                    </div>
+                    <form onsubmit="app.handleLogin(event)" class="space-y-6">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-300 mb-2">Email Address</label>
+                            <input type="email" id="login-email" required placeholder="name@example.com" class="w-full bg-black/20 border border-white/10 rounded-xl px-4 py-3.5 text-white outline-none transition-all">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-300 mb-2">Password</label>
+                            <input type="password" id="login-password" required placeholder="••••••••" class="w-full bg-black/20 border border-white/10 rounded-xl px-4 py-3.5 text-white outline-none transition-all">
+                        </div>
+                        <button type="submit" id="login-btn" class="w-full bg-[#10b981] hover:bg-[#059669] text-white font-bold py-4 rounded-xl shadow-lg">Log In</button>
+                    </form>
+                    <div class="text-center mt-8 pt-8 border-t border-white/5">
+                        <p class="text-gray-400 text-sm">Don't have an account? <button onclick="app.navigate('register')" class="text-[#10b981] font-bold">Create One</button></p>
+                    </div>
+                </div>
+            </div>`;
+    },
+
+    loadRegister() {
+        appContent.innerHTML = `
+            <div class="max-w-md mx-auto px-4 py-12">
+                <div class="bg-[#1e293b] border border-white/5 rounded-[24px] p-8 shadow-2xl">
+                    <div class="text-center mb-8">
+                        <h2 class="text-3xl font-bold text-white mb-2">Join FreshCart</h2>
+                        <p class="text-gray-400">Start shopping for fresh groceries</p>
+                    </div>
+                    <form onsubmit="app.handleRegister(event)" class="space-y-4">
+                        <input type="text" id="reg-name" required placeholder="Full Name" class="w-full bg-black/20 border border-white/10 rounded-xl px-4 py-3.5 text-white outline-none">
+                        <input type="email" id="reg-email" required placeholder="Email Address" class="w-full bg-black/20 border border-white/10 rounded-xl px-4 py-3.5 text-white outline-none">
+                        <input type="password" id="reg-password" required placeholder="Password" class="w-full bg-black/20 border border-white/10 rounded-xl px-4 py-3.5 text-white outline-none">
+                        <button type="submit" id="reg-btn" class="w-full bg-[#10b981] hover:bg-[#059669] text-white font-bold py-4 rounded-xl shadow-lg mt-4">Create Account</button>
+                    </form>
+                </div>
+            </div>`;
+    },
+
+    async handleLogin(e) {
+        e.preventDefault();
+        const email = document.getElementById('login-email').value;
+        const pass = document.getElementById('login-password').value;
+        try {
+            await BackendAPI.login(email, pass);
+            this.state.user = await BackendAPI.getUser();
+            this.updateNavbarUser();
+            this.navigate('home');
+            this.showToast('Logged in!');
+        } catch (err) { this.showToast(err.message); }
+    },
+
+    async handleRegister(e) {
+        e.preventDefault();
+        const name = document.getElementById('reg-name').value;
+        const email = document.getElementById('reg-email').value;
+        const password = document.getElementById('reg-password').value;
+        try {
+            await BackendAPI.register({ name, email, password });
+            this.state.user = await BackendAPI.getUser();
+            this.updateNavbarUser();
+            this.navigate('home');
+            this.showToast('Welcome!');
+        } catch (err) { this.showToast(err.message); }
+    },
+
+    logout() {
+        BackendAPI.logout();
+        this.state.user = null;
+        this.updateNavbarUser();
+        this.navigate('login');
+    },
+
+    updateNavbarUser() {
+        const nameEl = document.getElementById('navUserName');
+        const guestItems = document.querySelectorAll('.guest-only');
+        const userItems = document.querySelectorAll('.user-only');
+        if (this.state.user) {
+            nameEl.textContent = this.state.user.name.split(' ')[0];
+            guestItems.forEach(i => i.classList.add('hidden'));
+            userItems.forEach(i => i.classList.remove('hidden'));
+        } else {
+            nameEl.textContent = 'Account';
+            guestItems.forEach(i => i.classList.remove('hidden'));
+            userItems.forEach(i => i.classList.add('hidden'));
+        }
     }
 };
 
